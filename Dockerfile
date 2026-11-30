@@ -123,8 +123,11 @@ ADD --unpack --checksum=sha256:754a98de5e2912fddbeaf24830f982b4540992f1bab4a0a87
 FROM scratch AS src-qemu
 ADD --unpack --checksum=sha256:643d43a2babf627f130903c93c5c3303916af8af80f8a296a062e5325bb8fc02 --link https://github.com/qemu/qemu/archive/refs/tags/v11.1.3.tar.gz /
 # TF-RMM v2 integration branch, tested with the KVM CCA v15 patchset.
+# TF-RMM and its submodule stages are fetched with submodules=false: build.sh
+# supplies ext/ from the pinned stages below, and BuildKit intermittently fails
+# to checksum kept .git/modules trees while git is still repacking them.
 FROM scratch AS src-tf-rmm-cca
-ADD --keep-git-dir=true --link https://github.com/TF-RMM/tf-rmm.git#f00eac344b6f7c18abc6dad1948b07e9a82ff9f0 /
+ADD --keep-git-dir=true --link https://github.com/TF-RMM/tf-rmm.git?submodules=false#f00eac344b6f7c18abc6dad1948b07e9a82ff9f0 /
 # TF-A v2.15.0, used to load TF-RMM and Linux-direct BL33.
 FROM scratch AS src-tfa-cca
 ADD --keep-git-dir=true --link https://github.com/TrustedFirmware-A/trusted-firmware-a.git#da738d5eae93af342fdc4995dd3c05acb4c9d757 /
@@ -142,15 +145,15 @@ ADD --link https://github.com/microsoft/HvLoader.git#fbf04f7cf2cb40c0c5e71ce61c4
 FROM scratch AS src-tf-rmm-cpputest
 ADD --keep-git-dir=true --link https://github.com/cpputest/cpputest.git#67d2dfd41e13f09ff218aa08e2d35f1c32f032a1 /
 FROM scratch AS src-tf-rmm-libspdm
-ADD --keep-git-dir=true --link https://github.com/DMTF/libspdm.git#5ebe5e3946b9439928fa3a7548268c29cccc1b16 /
+ADD --keep-git-dir=true --link https://github.com/DMTF/libspdm.git?submodules=false#5ebe5e3946b9439928fa3a7548268c29cccc1b16 /
 FROM scratch AS src-tf-rmm-mbedtls
-ADD --keep-git-dir=true --link https://github.com/ARMmbed/mbedtls.git#107ea89daaefb9867ea9121002fbbdf926780e98 /
+ADD --keep-git-dir=true --link https://github.com/ARMmbed/mbedtls.git?submodules=false#107ea89daaefb9867ea9121002fbbdf926780e98 /
 FROM scratch AS src-tf-rmm-minicoro
 ADD --keep-git-dir=true --link https://github.com/edubart/minicoro.git#02dad0f8b7cbb12fe6e216ae7a76db15ca55cd7b /
 FROM scratch AS src-tf-rmm-qcbor
 ADD --keep-git-dir=true --link https://github.com/laurencelundblade/QCBOR.git#92d3f89030baff4af7be8396c563e6c8ef263622 /
 FROM scratch AS src-tf-rmm-spdm-emu
-ADD --keep-git-dir=true --link https://github.com/DMTF/spdm-emu.git#8528ec237824dae97b8db64faadfe216d55eaf6f /
+ADD --keep-git-dir=true --link https://github.com/DMTF/spdm-emu.git?submodules=false#8528ec237824dae97b8db64faadfe216d55eaf6f /
 FROM scratch AS src-tf-rmm-t-cose
 ADD --keep-git-dir=true --link https://github.com/laurencelundblade/t_cose.git#117159b95608ce236bd69e6384e1319d7a212107 /
 # Arm GNU Toolchain 13.3.rel1, required by TF-RMM.
