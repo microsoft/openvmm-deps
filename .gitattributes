@@ -1,0 +1,2 @@
+# Keep patches byte-for-byte so they apply on Windows checkouts.
+*.patch -text

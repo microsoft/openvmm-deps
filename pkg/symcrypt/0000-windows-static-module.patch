@@ -1,0 +1,83 @@
+diff --git a/modules/windows/user/CMakeLists.txt b/modules/windows/user/CMakeLists.txt
+index dfc944e..58f9b00 100644
+--- a/modules/windows/user/CMakeLists.txt
++++ b/modules/windows/user/CMakeLists.txt
+@@ -15,4 +15,15 @@ set_target_properties(symcrypt_usermode_dll PROPERTIES
+     OUTPUT_NAME "symcrypt"
+     PREFIX ""
+     SUFFIX ".dll"
+-    IMPORT_SUFFIX ".lib")
+\ No newline at end of file
++    IMPORT_SUFFIX ".lib")
++
++# Static variant containing the module and all SymCrypt libraries, for
++# consumers that need the full library surface linked into their own binary.
++add_library(symcrypt_usermode_static STATIC module.c)
++
++target_compile_definitions(symcrypt_usermode_static PRIVATE SYMCRYPT_STATIC_MODULE)
++
++add_dependencies(symcrypt_usermode_static symcrypt_usermodewin8_1 symcrypt_common symcrypt_mlkem)
++
++set_target_properties(symcrypt_usermode_static PROPERTIES
++    STATIC_LIBRARY_OPTIONS "$<TARGET_FILE:symcrypt_usermodewin8_1>;$<TARGET_FILE:symcrypt_common>;$<TARGET_FILE:symcrypt_mlkem>")
+diff --git a/modules/windows/user/module.c b/modules/windows/user/module.c
+index a25b9af..b5f451d 100644
+--- a/modules/windows/user/module.c
++++ b/modules/windows/user/module.c
+@@ -71,6 +71,35 @@ PerformStartupAlgorithmSelftests()
+     g_SymCryptFipsSelftestsPerformed |= SYMCRYPT_SELFTEST_ALGORITHM_STARTUP;
+ }
+ 
++#ifdef SYMCRYPT_STATIC_MODULE
++
++// Static libraries have no DllMain, so initialize on the first module initialization.
++static INIT_ONCE g_SymCryptModuleInitOnce = INIT_ONCE_STATIC_INIT;
++
++static
++BOOL
++CALLBACK
++SymCryptModuleMain(
++    _Inout_ PINIT_ONCE initOnce,
++    _Inout_opt_ PVOID parameter,
++    _Out_opt_ PVOID *context)
++{
++    UNREFERENCED_PARAMETER( initOnce );
++    UNREFERENCED_PARAMETER( parameter );
++    UNREFERENCED_PARAMETER( context );
++
++    SymCryptInit();
++
++    if( SYMCRYPT_MODULE_DO_FIPS_SELFTESTS )
++    {
++        PerformStartupAlgorithmSelftests();
++    }
++
++    return TRUE;
++}
++
++#else
++
+ BOOL
+ WINAPI
+ DllMain(
+@@ -105,6 +134,8 @@ DllMain(
+     return TRUE;
+ }
+ 
++#endif
++
+ PVOID
+ SYMCRYPT_CALL
+ SymCryptCallbackAlloc( SIZE_T nBytes )
+@@ -192,6 +223,11 @@ SYMCRYPT_ERROR SYMCRYPT_CALL SymCryptModuleInitEx( UINT32 api, UINT32 minor )
+     {
+         return SYMCRYPT_INVALID_ARGUMENT;
+     }
++
++#ifdef SYMCRYPT_STATIC_MODULE
++    InitOnceExecuteOnce( &g_SymCryptModuleInitOnce, SymCryptModuleMain, NULL, NULL );
++#endif
++
+     return SYMCRYPT_NO_ERROR;
+ }
+ 
