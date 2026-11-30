@@ -77,7 +77,7 @@ for line in text.splitlines():
         continue
 
     rest = s[4:]
-    if g := re.search(r"(https?://\S+?)\.git#([0-9a-f]{40})\b", rest):
+    if g := re.search(r"(https?://\S+?)\.git(?:\?[^#\s]*)?#([0-9a-f]{40})\b", rest):
         reg = {"component": {"type": "git", "git": {
             "repositoryUrl": g.group(1), "commitHash": g.group(2)}}}
         if lic := GIT_LICENSES.get(g.group(1)):

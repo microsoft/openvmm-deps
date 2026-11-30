@@ -50,8 +50,12 @@ New-Item -ItemType Directory -Force $src, "$root/out" | Out-Null
 if (-not (Test-Path "$src/.git")) {
     git init $src
 }
+# Keep upstream LF line endings so the patch applies.
+git -C $src config core.autocrlf false
 git -C $src fetch --depth 1 "$($pin.repositoryUrl).git" $pin.commitHash
-git -C $src checkout --detach FETCH_HEAD
+git -C $src checkout --force --detach FETCH_HEAD
+# Add a static module containing the initialization and callbacks.
+git -C $src apply "$PSScriptRoot/0000-windows-static-module.patch"
 
 $symcryptArchitecture = @{ x64 = 'AMD64'; arm64 = 'ARM64' }[$Architecture]
 # Ninja uses the installed SDK from the native developer shell instead of
@@ -64,21 +68,20 @@ cmake -S $src -B $build -G Ninja `
     -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
     -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
     -DSYMCRYPT_USE_ASM=ON -DSYMCRYPT_FIPS_BUILD=OFF `
-    -DSYMCRYPT_BUILD_MODULES=OFF -DSYMCRYPT_UNIT_TESTS=ON
-cmake --build $build --parallel --target symcrypt_usermodewin8_1 symcryptunittest
+    -DSYMCRYPT_BUILD_MODULES=ON -DSYMCRYPT_UNIT_TESTS=ON
+cmake --build $build --parallel --target symcrypt_usermode_static symcryptunittest
 & "$build/exe/symcryptunittest.exe" noperftests
 
 # Stage each package in a fresh directory so stale outputs cannot enter the archive.
 $stage = "$work/stage-$([guid]::NewGuid().ToString('N'))"
 $package = "$stage/package"
 try {
-    New-Item -ItemType Directory "$package/include", "$package/lib/static" | Out-Null
+    New-Item -ItemType Directory "$package/include", "$package/lib" | Out-Null
     # Exclude private build metadata, but include the generated version definitions.
     Get-ChildItem "$src/inc/*.h" -Exclude buildInfo.h | Copy-Item -Destination "$package/include"
     Copy-Item "$src/inc/symcrypt_internal_shared.inc" "$package/include"
-    foreach ($library in 'symcrypt_usermodewin8_1', 'symcrypt_common', 'symcrypt_mlkem') {
-        Copy-Item "$build/lib/$library.lib" "$package/lib/static"
-    }
+    # Ship one static library with the module and all of SymCrypt, like Linux's libsymcrypt.a.
+    Copy-Item "$build/lib/symcrypt_usermode_static.lib" "$package/lib/symcrypt.lib"
     Copy-Item "$src/LICENSE.txt", "$src/NOTICE.txt" $package
     @(
         "repository=$($pin.repositoryUrl)"
