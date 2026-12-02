@@ -16,6 +16,11 @@ kernel images and final config. The initrd is shared across all kernels
 and ships as its own `openvmm-test-initrd.<arch>.<release>.tar.gz`
 artifact (so it isn't redundantly bundled into every kernel tarball).
 
+The module-free test kernels build in virtio-mem and virtio-balloon, including
+memory hotplug/removal support for virtio-mem. Their `required.config` files
+enforce these settings after Kconfig resolution. The installed `mshv-host`
+kernel retains its existing module packaging and virtio-mem module.
+
 ## Layout
 
 ```
