@@ -44,6 +44,20 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Stop unattended upgrades
+        run: |
+          sudo systemctl stop apt-daily.timer apt-daily-upgrade.timer
+          sudo systemctl stop apt-daily.service apt-daily-upgrade.service
+          for _ in $(seq 120); do
+            if ! sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock >/dev/null 2>&1; then
+              exit 0
+            fi
+            echo "Waiting for dpkg lock..."
+            sleep 5
+          done
+          echo "::error::dpkg is still locked after 10 minutes"
+          exit 1
+
       - name: Set up QEMU
         if: matrix.architecture == 'aarch64'
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
