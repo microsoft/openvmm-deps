@@ -100,10 +100,10 @@ ADD --link https://github.com/llvm/llvm-project.git#6009708b4367171ccdbf4b5905cb
 # openssl (3.5.7)
 FROM scratch AS src-openssl
 ADD --link https://github.com/openssl/openssl.git#8cf17aaeb4599f8af87fefd810b5b5fee90fe69e /
-# symcrypt (v103.13.0)
+# symcrypt (v103.13.1)
 # SymCrypt requires git metadata during its build
 FROM scratch AS src-symcrypt
-ADD --keep-git-dir=true --link https://github.com/microsoft/symcrypt.git#286762b7730e2b780678f5ab11fef2b1bad639e0 /
+ADD --keep-git-dir=true --link https://github.com/microsoft/symcrypt.git#4862cabd16a90f1bea8cd98dcfb0399b3196debd /
 # ms-tpm-20-ref-rs (pinned by commit)
 FROM scratch AS src-ms-tpm-20-ref-rs
 ADD --link https://github.com/microsoft/ms-tpm-20-ref-rs.git#9a24154df7b09cd1a0b90f25a7bf9cbb16e24c7d /
@@ -112,10 +112,10 @@ FROM scratch AS src-ms-tpm-20-ref
 ADD --link https://github.com/microsoft/ms-tpm-20-ref.git#2d5660ac249293dcbaed192c70ca208d321ebf5b /
 # ms-tcg-tpm-sys (pinned by commit)
 FROM scratch AS src-ms-tcg-tpm-sys
-ADD --link https://github.com/microsoft/ms-tcg-tpm-sys.git#517ae1a64aeb990019d809b963ac2c2726080e24 /
-# TCG TPM (pinned by commit)
+ADD --link https://github.com/microsoft/ms-tcg-tpm-sys.git#f350eb7fc7be9b0abdfbd9cf4f0af6b27f8b66f2 /
+# TCG TPM (V185.preview, matches the ms-tcg-tpm-sys submodule pin)
 FROM scratch AS src-tcg-tpm
-ADD --link https://github.com/TrustedComputingGroup/TPM.git#bc29a21d44b01396223c152a4834e52318591770 /
+ADD --link https://github.com/TrustedComputingGroup/TPM.git#5d182d8534a8c4c4a84c7eeb31fcd8afdb68108c /
 # mimalloc v2.2.4 (matches the bundled version in libmimalloc-sys 0.1.44 / mimalloc 0.1.48)
 FROM scratch AS src-mimalloc
 ADD --unpack --checksum=sha256:754a98de5e2912fddbeaf24830f982b4540992f1bab4a0a8796ee118e0752bda --link https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz /
