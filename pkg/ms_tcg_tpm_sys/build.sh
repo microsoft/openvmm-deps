@@ -50,5 +50,5 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     export SYMCRYPT_LIB_DIR="${SYMCRYPT_LIB_DIR:-$SYSROOT/lib}"
 
     build_backend tcg-tpm-openssl --features openssl
-    # build_backend tcg-tpm-symcrypt --features symcrypt
+    build_backend tcg-tpm-symcrypt --features symcrypt
 fi
